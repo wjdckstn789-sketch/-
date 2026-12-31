@@ -1246,26 +1246,18 @@ window.CatHeroRTDB.initRoom(
         activeTab = nextTab;
         Object.keys(nextTabStates).forEach((k) => {
           tabStates[k] = nextTabStates[k];
-          if (STORAGE_KEYS?.[k]) {
+         if (STORAGE_KEYS?.[k]) {
             try { localStorage.setItem(STORAGE_KEYS[k], JSON.stringify(tabStates[k])); } catch {}
           }
         });
         if (typeof ACTIVE_TAB_KEY !== 'undefined') {
           try { localStorage.setItem(ACTIVE_TAB_KEY, activeTab); } catch {}
         }
-
+state = tabStates[activeTab];
         renderAll();
       }
     );
-            showToast(`새 추첨 기록: ${latest.boss || ''} ${latest.reward || ''} → ${latest.winner || '배분'}`, 'info');
-          }
-        }
-        lastHistoryLen = nextHistory.length;
 
-        Object.assign(state, remoteState);
-        renderAll();
-      }
-    );
   }
 
   window.addEventListener('cat-hero-rtdb-ready', startCatHeroRTDB);
