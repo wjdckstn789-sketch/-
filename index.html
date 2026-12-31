@@ -903,7 +903,8 @@
 
         state.history.unshift({
           round: state.history.length + 1, name: winner.name, damage: winner.damage, sharePct: winner.sharePct,
-          reward: formattedReward, bossTag, distributor: state.distributor || MEMBER_OPTIONS[0], time: nowStr
+          reward: formattedReward, bossTag, distributor: state.distributor || MEMBER_OPTIONS[0], time: nowStr,
+          date: new Date().toLocaleDateString('sv-SE')
         });
 
         let removedMsg = '';
@@ -973,8 +974,9 @@ function renderHistory() {
   state.history.forEach(h => {
     const bossKey = h.bossTag || (String(h.reward || '').match(/^\[([^\]]+)\]/)?.[1] ?? '');
     const slotKey = getHistoryTimeSlotKey(h.time);
-    const key = `${h.name}||${bossKey}||${slotKey}`;
-    if (!grouped.has(key)) grouped.set(key, { key, name: h.name, rewards: [], distributors: new Set(), sharePct: Number(h.sharePct) || 0, lastTime: h.time || '', slotKey, count: 0 });
+    const dateKey = h.date || '';
+    const key = `${h.name}||${bossKey}||${dateKey}||${slotKey}`;
+  if (!grouped.has(key)) grouped.set(key, { key, name: h.name, rewards: [], distributors: new Set(), sharePct: Number(h.sharePct) || 0, lastTime: h.time || '', date: dateKey, slotKey, count: 0 });
     const g = grouped.get(key);
     g.count += 1;
     if (h.reward) g.rewards.push(h.reward);
@@ -987,7 +989,7 @@ function renderHistory() {
     <td style="color:#fcd34d; font-size:12px;">${g.rewards.map(r => `<div>• ${escapeHtml(r)}</div>`).join('') || '-'}</td>
     <td style="color:#cbd5e1; font-size:12px;">${escapeHtml(Array.from(g.distributors).join(', '))}</td>
     <td style="text-align:right; color:#a5b4fc; font-weight:700;">${g.sharePct.toFixed(1)}%</td>
-    <td style="text-align:right; color:#94a3b8; font-size:11px;">${escapeHtml(g.slotKey ? `${g.slotKey} (${g.lastTime})` : g.lastTime)}</td>
+    <td style="text-align:right; color:#94a3b8; font-size:11px;">${escapeHtml((g.date ? `${g.date} ` : '') + (g.slotKey ? `${g.slotKey} (${g.lastTime})` : g.lastTime))}</td>
   </tr>`).join('');
 }
       const HISTORY_DELETE_PIN = '0198'; // 원하는 암호로 변경
@@ -1009,7 +1011,8 @@ function confirmHistoryDeletePin() {
 function getHistoryGroupKey(h) {
   const bossKey = h.bossTag || (String(h.reward || '').match(/^\[([^\]]+)\]/)?.[1] ?? '');
   const slotKey = getHistoryTimeSlotKey(h.time);
-  return `${h.name}||${bossKey}||${slotKey}`;
+  const dateKey = h.date || '';
+  return `${h.name}||${bossKey}||${dateKey}||${slotKey}`;
 }
 
 const btnDeleteSelectedHistory = document.getElementById('btnDeleteSelectedHistory');
@@ -1153,6 +1156,7 @@ btnDeleteSelectedHistory?.addEventListener('click', () => {
             round: state.history.length + 1, name: `전원 균등 배분 (${count}명)`, damage: 0, sharePct: 100 / count,
             reward: summary, bossTag: prefix, distributor: state.distributor || MEMBER_OPTIONS[0],
             time: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+            date: new Date().toLocaleDateString('sv-SE') // 예: 2027-01-01
           });
           saveState(); renderHistory(); showToast(`${count}명에게 균등 배분했습니다.`);
         });
