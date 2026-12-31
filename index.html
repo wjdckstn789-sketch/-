@@ -723,6 +723,12 @@
         try {
           localStorage.setItem(STORAGE_KEYS[tabId], JSON.stringify(tabStates[tabId]));
           localStorage.setItem(ACTIVE_TAB_KEY, activeTab);
+          if (window.CatHeroRTDB && !window.CatHeroRTDB.isApplyingRemote() && window.__CAT_HERO_ROOM_ID__) {
+    window.CatHeroRTDB.scheduleRoomSave(window.__CAT_HERO_ROOM_ID__, {
+      activeTab,
+      tabStates
+    });
+  }
         } catch {}
       }
 
@@ -1212,7 +1218,133 @@
       }
 
       loadState(); renderAll(); resizeCanvas(); bindEvents();
+      const roomId = (new URLSearchParams(location.search).get('room') || 'cat-hero-main').trim();
+  window.__CAT_HERO_ROOM_ID__ = roomId;
+  let lastHistoryLen = Array.isArray(tabStates?.[activeTab]?.history) ? tabStates[activeTab].history.length : 0;
+  function startCatHeroRTDB() {
+    if (!window.CatHeroRTDB || window.__CAT_HERO_RTDB_STARTED__) return;
+    window.__CAT_HERO_RTDB_STARTED__ = true;
+
+window.CatHeroRTDB.initRoom(
+      roomId,
+      () => ({ activeTab, tabStates }),
+      (remoteState) => {
+        const nextTab = remoteState?.activeTab || activeTab;
+        const nextTabStates = remoteState?.tabStates || {};
+        const nextHistory = Array.isArray(nextTabStates[nextTab]?.history)
+          ? nextTabStates[nextTab].history
+          : [];
+
+        if (nextHistory.length > lastHistoryLen) {
+          const latest = nextHistory[0];
+          if (typeof showToast === 'function' && latest) {
+            showToast(`새 추첨 기록: ${latest.boss || ''} ${latest.reward || ''} → ${latest.winner || '배분'}`, 'info');
+          }
+        }
+        lastHistoryLen = nextHistory.length;
+
+        activeTab = nextTab;
+        Object.keys(nextTabStates).forEach((k) => {
+          tabStates[k] = nextTabStates[k];
+          if (STORAGE_KEYS?.[k]) {
+            try { localStorage.setItem(STORAGE_KEYS[k], JSON.stringify(tabStates[k])); } catch {}
+          }
+        });
+        if (typeof ACTIVE_TAB_KEY !== 'undefined') {
+          try { localStorage.setItem(ACTIVE_TAB_KEY, activeTab); } catch {}
+        }
+
+        renderAll();
+      }
+    );
+            showToast(`새 추첨 기록: ${latest.boss || ''} ${latest.reward || ''} → ${latest.winner || '배분'}`, 'info');
+          }
+        }
+        lastHistoryLen = nextHistory.length;
+
+        Object.assign(state, remoteState);
+        renderAll();
+      }
+    );
+  }
+
+  window.addEventListener('cat-hero-rtdb-ready', startCatHeroRTDB);
+  if (window.CatHeroRTDB) startCatHeroRTDB();
     })();
   </script>
+  <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+  import {
+    getDatabase, ref, get, set, onValue
+  } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBghYuFs_TxuK3LSF56sChz41LeSIwdSf0",
+    authDomain: "cat-hero-330ef.firebaseapp.com",
+    databaseURL: "https://cat-hero-330ef-default-rtdb.firebaseio.com",
+    projectId: "cat-hero-330ef",
+    storageBucket: "cat-hero-330ef.firebasestorage.app",
+    messagingSenderId: "587503292560",
+    appId: "1:587503292560:web:34590c557655acb9eb4815"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  let isApplyingRemote = false;
+  let saveTimer = null;
+  let unsubscribeRoom = null;
+
+  function roomRef(roomId) {
+    return ref(db, `cat_hero_rooms/${roomId.trim()}`);
+  }
+
+  async function initRoom(roomId, getLocalState, applyRemoteState) {
+    if (unsubscribeRoom) {
+      unsubscribeRoom();
+      unsubscribeRoom = null;
+    }
+
+    const r = roomRef(roomId);
+    const snap = await get(r);
+    if (!snap.exists()) {
+      await set(r, {
+        state: getLocalState(),
+        updatedAt: Date.now()
+      });
+    }
+
+    unsubscribeRoom = onValue(r, (snapshot) => {
+      const val = snapshot.val();
+      if (!val || !val.state) return;
+
+      isApplyingRemote = true;
+      try {
+        applyRemoteState(val.state);
+      } finally {
+        isApplyingRemote = false;
+      }
+    });
+  }
+
+  function scheduleRoomSave(roomId, stateObj) {
+    if (isApplyingRemote || !roomId) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+      await set(roomRef(roomId), {
+        state: stateObj,
+        updatedAt: Date.now()
+      });
+    }, 250);
+  }
+
+  window.CatHeroRTDB = {
+    initRoom,
+    scheduleRoomSave,
+    isApplyingRemote: () => isApplyingRemote
+  };
+
+  window.dispatchEvent(new Event('cat-hero-rtdb-ready'));
+</script>
 </body>
 </html>
