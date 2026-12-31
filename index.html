@@ -1224,7 +1224,6 @@ btnDeleteSelectedHistory?.addEventListener('click', () => {
         });
 
         el.btnSpin.addEventListener('click', spinWheel);
-        document.getElementById('btnClearHistory').addEventListener('click', () => { state.history = []; saveState(); renderHistory(); });
         document.getElementById('btnOpenBulk').addEventListener('click', () => openModal('bulkModal'));
         document.getElementById('btnApplyBulk').addEventListener('click', () => {
           const lines = document.getElementById('bulkTextarea').value.trim().split(/\r?\n/);
