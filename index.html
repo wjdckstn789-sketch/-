@@ -1219,8 +1219,8 @@
 
       loadState(); renderAll(); resizeCanvas(); bindEvents();
 const roomId = (new URLSearchParams(location.search).get('room') || 'cat-hero-main').trim();
-      window.__CAT_HERO_ROOM_ID__ = roomId;
-const currentHist = tabStates?.[activeTab]?.history;
+window.__CAT_HERO_ROOM_ID__ = roomId;
+const currentHist = (tabStates && tabStates[activeTab]) ? tabStates[activeTab].history : [];
 let lastHistoryLen = Array.isArray(currentHist) ? currentHist.length : 0;
 
       function normalizeRemoteTabState(tabId, raw) {
