@@ -1155,7 +1155,7 @@ btnDeleteSelectedHistory?.addEventListener('click', () => {
           state.history.unshift({
             round: state.history.length + 1, name: `전원 균등 배분 (${count}명)`, damage: 0, sharePct: 100 / count,
             reward: summary, bossTag: prefix, distributor: state.distributor || MEMBER_OPTIONS[0],
-            time: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+            time: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
             date: new Date().toLocaleDateString('sv-SE') // 예: 2027-01-01
           });
           saveState(); renderHistory(); showToast(`${count}명에게 균등 배분했습니다.`);
