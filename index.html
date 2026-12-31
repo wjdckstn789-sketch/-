@@ -1165,14 +1165,6 @@ btnDeleteSelectedHistory?.addEventListener('click', () => {
         el.removeWinner.addEventListener('change', (e) => { state.removeWinner = e.target.checked; saveState(); });
         el.btnMute.addEventListener('click', () => { state.muted = !state.muted; saveState(); renderHeaderAndSettings(); });
 
-        document.getElementById('btnLoadSample').addEventListener('click', () => {
-          if (isSpinning) return;
-          const s = SAMPLE_DATA_BY_TAB[activeTab];
-          state.floorName = s.floorName; state.bossName = s.bossName; state.rewardName = s.rewardName; state.rewardQty = s.rewardQty;
-          state.participants = s.participants.map(p => ({ ...p, id: uid() }));
-          saveState(); renderAll(); showToast('샘플 데이터를 불러왔습니다.');
-        });
-
         document.getElementById('btnAddRow').addEventListener('click', () => {
           state.participants.push({ id: uid(), name: el.participantSelect.value, damage: 100000 });
           saveState(); renderAll();
