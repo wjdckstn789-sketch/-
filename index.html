@@ -1198,33 +1198,6 @@ btnDeleteSelectedHistory?.addEventListener('click', () => {
           state.participants = document.getElementById('bulkReplace').checked ? parsed : state.participants.concat(parsed);
           document.getElementById('bulkTextarea').value = ''; saveState(); renderAll(); closeModal('bulkModal');
         });
-
-        document.getElementById('btnOpenShare').addEventListener('click', () => {
-          document.getElementById('shareCodeOut').value = encodeShareCode({
-            tab: activeTab, floorName: state.floorName, bossName: state.bossName, rewardName: state.rewardName,
-            rewardQty: state.rewardQty, rewardList: state.rewardList, distributor: state.distributor,
-            participants: state.participants.map(p => ({ name: p.name, damage: parseDamage(p.damage) }))
-          });
-          document.getElementById('shareCodeIn').value = '';
-          openModal('shareModal');
-        });
-        document.getElementById('btnCopyShare').addEventListener('click', () => copyText(document.getElementById('shareCodeOut').value, '공유 코드가 복사되었습니다.'));
-        document.getElementById('btnLoadShare').addEventListener('click', () => {
-          try {
-            const data = decodeShareCode(document.getElementById('shareCodeIn').value);
-            if (!Array.isArray(data.participants)) throw new Error();
-            if (activeTab === 'upper') {
-              if (UPPER_FLOOR_OPTIONS.includes(data.floorName)) state.floorName = data.floorName;
-              const bosses = UPPER_FLOOR_BOSSES[state.floorName] || UPPER_FLOOR_BOSSES['2층'];
-              state.bossName = bosses.includes(data.bossName) ? data.bossName : bosses[0];
-              if (Array.isArray(data.rewardList)) state.rewardList = data.rewardList;
-            }
-            if (typeof data.rewardName === 'string') state.rewardName = data.rewardName;
-            if (MEMBER_OPTIONS.includes(data.distributor)) state.distributor = data.distributor;
-            state.participants = data.participants.map(p => ({ id: uid(), name: String(p.name ?? ''), damage: parseDamage(p.damage) }));
-            saveState(); renderAll(); closeModal('shareModal'); showToast('공유 코드에서 데이터를 불러왔습니다.');
-          } catch { showToast('유효하지 않은 공유 코드입니다.', 'err'); }
-        });
       }
 
       loadState(); renderAll(); resizeCanvas(); bindEvents();
