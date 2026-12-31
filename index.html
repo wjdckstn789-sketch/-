@@ -1218,47 +1218,71 @@
       }
 
       loadState(); renderAll(); resizeCanvas(); bindEvents();
-      const roomId = (new URLSearchParams(location.search).get('room') || 'cat-hero-main').trim();
-  window.__CAT_HERO_ROOM_ID__ = roomId;
-  let lastHistoryLen = Array.isArray(tabStates?.[activeTab]?.history) ? tabStates[activeTab].history.length : 0;
-  function startCatHeroRTDB() {
-    if (!window.CatHeroRTDB || window.__CAT_HERO_RTDB_STARTED__) return;
-    window.__CAT_HERO_RTDB_STARTED__ = true;
+const roomId = (new URLSearchParams(location.search).get('room') || 'cat-hero-main').trim();
+      window.__CAT_HERO_ROOM_ID__ = roomId;
+const currentHist = tabStates?.[activeTab]?.history;
+let lastHistoryLen = Array.isArray(currentHist) ? currentHist.length : 0;
 
-window.CatHeroRTDB.initRoom(
-      roomId,
-      () => ({ activeTab, tabStates }),
-      (remoteState) => {
-        const nextTab = remoteState?.activeTab || activeTab;
-        const nextTabStates = remoteState?.tabStates || {};
-        const nextHistory = Array.isArray(nextTabStates[nextTab]?.history)
-          ? nextTabStates[nextTab].history
-          : [];
-
-        if (nextHistory.length > lastHistoryLen) {
-          const latest = nextHistory[0];
-          if (typeof showToast === 'function' && latest) {
-            showToast(`새 추첨 기록: ${latest.boss || ''} ${latest.reward || ''} → ${latest.winner || '배분'}`, 'info');
-          }
-        }
-        lastHistoryLen = nextHistory.length;
-
-        activeTab = nextTab;
-        Object.keys(nextTabStates).forEach((k) => {
-          tabStates[k] = nextTabStates[k];
-         if (STORAGE_KEYS?.[k]) {
-            try { localStorage.setItem(STORAGE_KEYS[k], JSON.stringify(tabStates[k])); } catch {}
-          }
-        });
-        if (typeof ACTIVE_TAB_KEY !== 'undefined') {
-          try { localStorage.setItem(ACTIVE_TAB_KEY, activeTab); } catch {}
-        }
-state = tabStates[activeTab];
-        renderAll();
+      function normalizeRemoteTabState(tabId, raw) {
+        const base = createDefaultTabState(tabId);
+        if (!raw || typeof raw !== 'object') return base;
+        return {
+          ...base,
+          ...raw,
+          rewardList: Array.isArray(raw.rewardList) ? raw.rewardList : [],
+          participants: Array.isArray(raw.participants) ? raw.participants : [],
+          history: Array.isArray(raw.history) ? raw.history : []
+        };
       }
-    );
 
-  }
+      function startCatHeroRTDB() {
+        if (!window.CatHeroRTDB || window.__CAT_HERO_RTDB_STARTED__) return;
+        window.__CAT_HERO_RTDB_STARTED__ = true;
+
+        window.CatHeroRTDB.initRoom(
+          roomId,
+          () => ({ activeTab, tabStates }),
+          (remoteState) => {
+            const nextTab = (remoteState?.activeTab === 'boss' || remoteState?.activeTab === 'upper')
+              ? remoteState.activeTab
+              : activeTab;
+            const nextTabStates = remoteState?.tabStates || {};
+
+            ['boss', 'upper'].forEach((k) => {
+              if (nextTabStates[k]) {
+                tabStates[k] = normalizeRemoteTabState(k, nextTabStates[k]);
+                if (STORAGE_KEYS?.[k]) {
+                  try { localStorage.setItem(STORAGE_KEYS[k], JSON.stringify(tabStates[k])); } catch {}
+                }
+              }
+            });
+
+            const nextHistory = Array.isArray(tabStates[nextTab]?.history)
+              ? tabStates[nextTab].history
+              : [];
+
+            if (nextHistory.length > lastHistoryLen) {
+              const latest = nextHistory[0];
+              if (typeof showToast === 'function' && latest) {
+                showToast(
+                  `새 추첨 기록: ${latest.bossTag || ''} ${latest.reward || ''} → ${latest.name || '배분'}`.trim(),
+                  'info'
+                );
+              }
+            }
+            lastHistoryLen = nextHistory.length;
+
+            activeTab = nextTab;
+            state = tabStates[activeTab];
+
+            if (typeof ACTIVE_TAB_KEY !== 'undefined') {
+              try { localStorage.setItem(ACTIVE_TAB_KEY, activeTab); } catch {}
+            }
+
+            renderAll();
+          }
+        );
+      }
 
   window.addEventListener('cat-hero-rtdb-ready', startCatHeroRTDB);
   if (window.CatHeroRTDB) startCatHeroRTDB();
