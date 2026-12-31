@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cat Hero · 보스 보상 룰렛 (지분 비례)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-base: #070b14;
+      --bg-panel: rgba(15, 23, 42, 0.88);
+      --bg-input: #090f1d;
+      --border: rgba(51, 65, 85, 0.75);
+      --border-strong: rgba(100, 116, 139, 0.55);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --amber: #f59e0b;
+      --amber-light: #fcd34d;
+      --amber-glow: rgba(245, 158, 11, 0.35);
+      --indigo: #6366f1;
+      --emerald: #10b981;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.38);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(245, 158, 11, 0.12), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(99, 102, 241, 0.14), transparent 38%),
+        radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.08), transparent 40%);
+      color: var(--text-main);
+      font-family: "Inter", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #090e1a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      border-bottom: 1px solid var(--border);
+      background: rgba(7, 11, 20, 0.88);
+      backdrop-filter: blur(12px);
+    }
+
+    .header-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 42px; height: 42px; border-radius: 13px;
+      background: linear-gradient(135deg, #fbbf24, #ea580c);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; box-shadow: 0 6px 20px var(--amber-glow); flex-shrink: 0;
+    }
+    .brand-title { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge-pill {
+      font-size: 11px; font-weight: 700; color: var(--amber-light);
+      background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 2px 9px; border-radius: 999px;
+    }
+    .brand-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .tab-bar {
+      max-width: 1260px; margin: 0 auto; padding: 0 20px 12px;
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .tab-btn {
+      display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px;
+      border-radius: 11px; border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.72); color: var(--text-muted);
+      font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.18s ease;
+    }
+    .tab-btn:hover { color: #fff; border-color: var(--border-strong); background: #131c31; }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(234, 88, 12, 0.16));
+      border-color: rgba(251, 191, 36, 0.55); color: var(--amber-light);
+    }
+    .tab-btn.active-upper {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.24), rgba(139, 92, 246, 0.18));
+      border-color: rgba(129, 140, 248, 0.6); color: #e0e7ff;
+    }
+
+    .field-grid-2 { display: grid; grid-template-columns: 1fr 104px; gap: 10px; }
+    .hidden { display: none !important; }
+
+    .upper-selector-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .upper-selector-grid.has-slot { grid-template-columns: 1fr 1fr 1fr; }
+
+    .grade-legend { color: #f87171; }
+    .grade-hero { color: #c084fc; }
+    .grade-rare { color: #60a5fa; }
+    .grade-uncommon { color: #4ade80; }
+    .grade-common { color: #f8fafc; }
+
+    .reward-list-panel {
+      margin-top: 12px; margin-bottom: 14px; padding: 10px;
+      border-radius: var(--radius-md); background: rgba(9, 15, 29, 0.72); border: 1px solid var(--border);
+    }
+    .reward-list-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 11px; font-weight: 700; color: var(--text-muted); }
+    .reward-list-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .reward-chip {
+      display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px;
+      border-radius: 999px; border: 1px solid rgba(100, 116, 139, 0.45);
+      background: #131c31; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .reward-chip.active { background: rgba(245, 158, 11, 0.18); border-color: rgba(251, 191, 36, 0.7); }
+    .reward-chip-del {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 15px; height: 15px; border-radius: 50%; background: rgba(15, 23, 42, 0.8); color: #94a3b8; font-size: 10px;
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 13px; border-radius: 10px; border: 1px solid var(--border);
+      background: #131c31; color: #e2e8f0; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.18s ease;
+    }
+    .btn:hover:not(:disabled) { background: #1e293b; border-color: var(--border-strong); color: #fff; transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-amber { background: linear-gradient(135deg, #f59e0b, #d97706); border-color: rgba(251, 191, 36, 0.5); color: #0b0f19; font-weight: 800; }
+    .btn-indigo { background: rgba(99, 102, 241, 0.16); border-color: rgba(99, 102, 241, 0.45); color: #c7d2fe; }
+    .btn-rose-ghost { background: transparent; border-color: transparent; color: var(--text-dim); padding: 6px 8px; }
+
+    .container {
+      max-width: 1260px; margin: 0 auto; padding: 24px 20px 64px;
+      display: grid; grid-template-columns: 420px 1fr; gap: 24px; align-items: start;
+    }
+    @media (max-width: 1024px) { .container { grid-template-columns: 1fr; } }
+    .col-stack { display: flex; flex-direction: column; gap: 20px; }
+
+    .card {
+      background: var(--bg-panel); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 20px; box-shadow: var(--shadow-card);
+    }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+    .card-title { font-size: 14px; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 8px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .dot-amber { background: var(--amber); }
+    .dot-indigo { background: var(--indigo); }
+    .dot-emerald { background: var(--emerald); }
+
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: #cbd5e1; margin-bottom: 6px; }
+
+    .input, .textarea {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: var(--radius-md); color: #fff; padding: 10px 13px; font-size: 13px;
+    }
+    .input:focus, .textarea:focus { outline: none; border-color: var(--amber); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18); }
+
+    .checkbox-row {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      border-radius: var(--radius-md); background: rgba(9, 15, 29, 0.7); border: 1px solid var(--border); cursor: pointer;
+    }
+    .checkbox-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--amber); }
+    .checkbox-label-main { font-size: 13px; font-weight: 700; color: #f1f5f9; }
+    .checkbox-label-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    .stats-mini { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat-box { background: var(--bg-input); border: 1px solid rgba(51, 65, 85, 0.6); border-radius: var(--radius-md); padding: 10px 12px; }
+    .stat-box-label { font-size: 11px; color: var(--text-muted); }
+    .stat-box-val { font-size: 16px; font-weight: 800; margin-top: 3px; color: var(--amber-light); }
+
+    .participant-list { display: flex; flex-direction: column; gap: 8px; max-height: 390px; overflow-y: auto; padding-right: 4px; }
+    .participant-row {
+      display: grid; grid-template-columns: 14px 1fr 112px 54px 32px; align-items: center; gap: 7px;
+      background: rgba(9, 15, 29, 0.65); border: 1px solid rgba(51, 65, 85, 0.55); border-radius: 11px; padding: 6px 8px;
+    }
+    .color-swatch { width: 12px; height: 12px; border-radius: 4px; }
+    .row-input { width: 100%; background: transparent; border: 1px solid transparent; border-radius: 7px; padding: 6px 7px; font-size: 13px; color: #fff; }
+    .row-input-dmg { text-align: right; color: #fde68a; font-weight: 600; }
+    .row-share { text-align: right; font-size: 11px; font-weight: 700; color: #a5b4fc; }
+    .empty-state { text-align: center; padding: 28px 16px; font-size: 12px; color: var(--text-dim); border: 1px dashed var(--border); border-radius: var(--radius-md); }
+    .list-footer-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+    .wheel-card { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 26px 20px 28px; }
+    .reward-banner-top {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 999px;
+      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35);
+      color: var(--amber-light); font-size: 13px; font-weight: 700; margin-bottom: 18px;
+    }
+    .wheel-stage { position: relative; width: 100%; max-width: 470px; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; margin: 0 auto 22px; }
+    .wheel-glow-ring { position: absolute; inset: 4px; border-radius: 50%; background: conic-gradient(from 0deg, #f59e0b, #6366f1, #ec4899, #10b981, #38bdf8, #f59e0b); opacity: 0.28; filter: blur(18px); pointer-events: none; }
+    canvas#wheelCanvas { width: 100%; height: 100%; display: block; position: relative; z-index: 2; }
+    .wheel-pointer { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); z-index: 10; width: 38px; height: 46px; transform-origin: 50% 10px; }
+    .wheel-pointer.tick { transform: translateX(-50%) rotate(-16deg); }
+    .wheel-hub {
+      position: absolute; z-index: 5; width: 58px; height: 58px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #334155, #0f172a 75%); border: 3px solid #fbbf24;
+      display: flex; align-items: center; justify-content: center; font-size: 22px; pointer-events: none;
+    }
+    .btn-spin {
+      min-width: 240px; padding: 15px 32px; border-radius: 999px; border: none;
+      background: linear-gradient(135deg, #fcd34d 0%, #f59e0b 45%, #ea580c 100%);
+      color: #090d16; font-size: 17px; font-weight: 900; cursor: pointer;
+    }
+    .btn-spin:disabled { opacity: 0.45; cursor: not-allowed; }
+    .spin-hint { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
+
+    .history-wrap { max-height: 280px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
+    table.history-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.history-table thead th { position: sticky; top: 0; background: #0b1220; color: var(--text-muted); font-size: 11px; padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    table.history-table tbody td { padding: 10px 12px; border-bottom: 1px solid rgba(51, 65, 85, 0.45); }
+    .round-badge { display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; height: 22px; border-radius: 6px; background: rgba(99, 102, 241, 0.16); color: #a5b4fc; font-size: 11px; font-weight: 700; }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(2, 6, 23, 0.8); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 18px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { width: 100%; max-width: 520px; background: #0f172a; border: 1px solid rgba(100, 116, 139, 0.5); border-radius: 20px; padding: 22px; max-height: 88vh; overflow-y: auto; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .modal-title { font-size: 16px; font-weight: 800; color: #fff; }
+    .modal-desc { font-size: 12px; color: var(--text-muted); line-height: 1.6; margin-bottom: 12px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+
+    .winner-modal-box { text-align: center; max-width: 440px; background: radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.22), #0f172a 58%); border: 1px solid rgba(251, 191, 36, 0.55); }
+    .winner-trophy { font-size: 54px; line-height: 1; margin-bottom: 8px; }
+    .winner-reward-tag { display: inline-block; padding: 4px 12px; border-radius: 999px; background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.4); color: var(--amber-light); font-size: 12px; font-weight: 700; margin-bottom: 10px; }
+    .winner-name { font-size: 32px; font-weight: 900; color: #fff; margin-bottom: 14px; }
+    .winner-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+    .winner-stat-card { background: rgba(9, 15, 29, 0.78); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+    .winner-stat-card span { display: block; font-size: 11px; color: var(--text-muted); }
+    .winner-stat-card strong { display: block; font-size: 17px; font-weight: 800; color: #fcd34d; margin-top: 2px; }
+
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(16px); z-index: 80; background: #1e293b; border: 1px solid rgba(148, 163, 184, 0.45); color: #f8fafc; padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: all 0.25s ease; display: flex; align-items: center; gap: 8px; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .code-area { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; word-break: break-all; color: #a5b4fc; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">🐾</div>
+        <div>
+          <div class="brand-title">
+            Cat Hero · 보스 보상 룰렛
+            <span class="badge-pill">지분 비례</span>
+          </div>
+          <p class="brand-sub">딜량(지분율)에 비례해 조각 크기가 결정되는 공정한 레이드 보상 추첨기</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btnMute" class="btn" type="button">🔊 효과음 켜짐</button>
+        <button id="btnOpenShare" class="btn btn-indigo" type="button">🔗 공유 코드</button>
+        <button id="btnOpenGuide" class="btn" type="button">📖 사용 가이드</button>
+        <button id="btnLoadSample" class="btn" type="button">✨ 샘플 불러오기</button>
+      </div>
+    </div>
+
+    <nav class="tab-bar" aria-label="컨텐츠 탭">
+      <button id="tabBtnBoss" class="tab-btn active" type="button" data-tab="boss">
+        <span>🐾</span><span>일반 격전지</span>
+      </button>
+      <button id="tabBtnUpper" class="tab-btn" type="button" data-tab="upper">
+        <span>⚔️</span><span>격전지 상층</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="col-stack">
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span class="dot dot-amber"></span><span id="settingsCardTitle">보상 & 추첨 설정</span></h2>
+        </div>
+
+        <div id="bossRewardFields" style="margin-bottom:14px;">
+          <div class="field">
+            <label for="rewardName">이번 추첨 보상 / 아이템 이름</label>
+            <input id="rewardName" class="input" type="text" placeholder="예: 보스 전리품 상자, 10,000 다이아" />
+          </div>
+        </div>
+
+        <div id="upperRewardFields" class="hidden">
+          <div class="field-grid-2" style="grid-template-columns: 96px 1fr; margin-bottom:14px;">
+            <div class="field" style="margin-bottom:0;">
+              <label for="upperFloorSelect">층 선택</label>
+              <select id="upperFloorSelect" class="input">
+                <option value="1층">1층</option>
+                <option value="2층">2층</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="upperBossSelect">보스 선택</label>
+              <select id="upperBossSelect" class="input"></select>
+            </div>
+          </div>
+
+          <div class="field-grid-2" style="margin-bottom:14px;">
+            <div class="field" style="margin-bottom:0;">
+              <label for="upperTicketSelect">소환권 선택</label>
+              <select id="upperTicketSelect" class="input"></select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="upperTicketQty">개수</label>
+              <input id="upperTicketQty" class="input" type="text" inputmode="numeric" placeholder="예: 1, 5, 10" />
+            </div>
+          </div>
+
+          <button id="btnAddUpperTicket" class="btn btn-indigo" type="button" style="width:100%; margin-bottom:14px;">⚖️ 소환권 균등 배분하기</button>
+
+          <div id="upperSelectorGrid" class="upper-selector-grid">
+            <div class="field" style="margin-bottom:0;">
+              <label for="upperGradeSelect">등급</label>
+              <select id="upperGradeSelect" class="input grade-legend"></select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="upperTypeSelect">분류</label>
+              <select id="upperTypeSelect" class="input"></select>
+            </div>
+            <div id="upperEquipSlotField" class="field hidden" style="margin-bottom:0;">
+              <label for="upperEquipSlotSelect">장비 부위</label>
+              <select id="upperEquipSlotSelect" class="input"></select>
+            </div>
+            <div id="upperBoxQtyField" class="field hidden" style="margin-bottom:0;">
+              <label for="upperBoxQtySelect">상자 개수</label>
+              <select id="upperBoxQtySelect" class="input">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="btnAddUpperReward" class="btn btn-indigo" type="button" style="width:100%;">+ 보상 목록에 추가</button>
+
+          <div id="upperRewardListPanel" class="reward-list-panel">
+            <div class="reward-list-head">
+              <span>보상 목록 (룰렛 대상)</span>
+              <span id="upperRewardListCount">0개</span>
+            </div>
+            <div id="upperRewardListChips" class="reward-list-chips"></div>
+          </div>
+        </div>
+
+        <label class="checkbox-row" for="removeWinner">
+          <input id="removeWinner" type="checkbox" />
+          <div>
+            <div class="checkbox-label-main">당첨자 제외하고 계속 돌리기</div>
+            <div class="checkbox-label-sub">여러 개 아이템을 중복 없이 순차 추첨할 때 켜세요.</div>
+          </div>
+        </label>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span class="dot dot-indigo"></span>참여자 목록 (딜량 / 지분)</h2>
+          <button id="btnOpenBulk" class="btn btn-indigo" type="button">📋 일괄 붙여넣기</button>
+        </div>
+
+        <div class="field" style="margin-bottom:12px;">
+          <label for="distributorSelect">분배자 선택</label>
+          <select id="distributorSelect" class="input"></select>
+        </div>
+
+        <div class="field-grid-2" style="grid-template-columns: 1fr auto; margin-bottom:14px;">
+          <select id="participantSelect" class="input"></select>
+          <button id="btnAddRow" class="btn btn-amber" type="button">+ 참여자 추가</button>
+        </div>
+
+        <div class="stats-mini">
+          <div class="stat-box">
+            <div class="stat-box-label">활성 참여자</div>
+            <div id="statCount" class="stat-box-val">0명</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-label">총 누적 딜량</div>
+            <div id="statTotalDamage" class="stat-box-val">0</div>
+          </div>
+        </div>
+
+        <div id="participantList" class="participant-list"></div>
+
+        <div class="list-footer-actions">
+          <button id="btnSortDamage" class="btn" type="button" style="flex:1;">↓ 딜량 순 정렬</button>
+          <button id="btnClearParticipants" class="btn" type="button" style="color:#fda4af;">전체 비우기</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-stack">
+      <section class="card wheel-card">
+        <div id="rewardBannerTop" class="reward-banner-top">
+          <span>🎁 이번 보상:</span>
+          <span id="rewardPreviewText">보스 전리품 상자</span>
+        </div>
+
+        <div class="wheel-stage">
+          <div class="wheel-glow-ring"></div>
+          <svg id="wheelPointer" class="wheel-pointer" viewBox="0 0 38 46" fill="none">
+            <path d="M19 44L3 14C1.2 10.6 3.6 6.5 7.5 6.5H30.5C34.4 6.5 36.8 10.6 35 14L19 44Z" fill="#F59E0B" stroke="#FEF3C7" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="19" cy="14" r="4.5" fill="#0F172A" stroke="#FEF3C7" stroke-width="2"/>
+          </svg>
+          <canvas id="wheelCanvas"></canvas>
+          <div class="wheel-hub">🐱</div>
+        </div>
+
+        <button id="btnSpin" class="btn-spin" type="button">룰렛 돌리기 (SPIN)</button>
+        <p id="spinStatus" class="spin-hint">참여자의 딜량(지분율)에 정확히 비례해 당첨 확률이 적용됩니다.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span class="dot dot-emerald"></span>추첨 기록 (보스·시간대별 묶어보기)</h2>
+          <button id="btnClearHistory" class="btn" type="button">기록 비우기</button>
+        </div>
+
+        <div class="history-wrap">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th style="width:64px;">건수</th>
+                <th>당첨자</th>
+                <th>보상</th>
+                <th>분배자</th>
+                <th style="text-align:right;">당첨 지분</th>
+                <th style="text-align:right;">시간</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 모달: 일괄 붙여넣기 -->
+  <div id="bulkModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 class="modal-title">📋 참여자 일괄 붙여넣기</h3>
+        <button class="btn btn-rose-ghost" type="button" data-close="bulkModal">✕</button>
+      </div>
+      <p class="modal-desc">한 줄에 하나씩 <strong>닉네임 딜량</strong> 형식으로 입력하세요. (<code>만/억/K/M/B</code> 지원)</p>
+      <textarea id="bulkTextarea" class="textarea" rows="8" placeholder="냥코센세 450만&#10;따노스 310만&#10;김재준 240만"></textarea>
+      <label class="checkbox-row" style="margin-top:10px;" for="bulkReplace">
+        <input id="bulkReplace" type="checkbox" checked />
+        <div class="checkbox-label-main">기존 참여자 목록 덮어쓰기</div>
+      </label>
+      <div class="modal-actions">
+        <button class="btn" type="button" data-close="bulkModal">취소</button>
+        <button id="btnApplyBulk" class="btn btn-amber" type="button">목록 적용하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달: 공유 코드 -->
+  <div id="shareModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 class="modal-title">🔗 공유 코드 (저장 / 불러오기)</h3>
+        <button class="btn btn-rose-ghost" type="button" data-close="shareModal">✕</button>
+      </div>
+      <p class="modal-desc">현재 탭의 참여자·지분·보상·분배자 설정을 Base64 코드로 복사하거나 붙여넣어 불러올 수 있습니다.</p>
+      <div class="field">
+        <label>현재 상태 공유 코드</label>
+        <textarea id="shareCodeOut" class="textarea code-area" rows="3" readonly></textarea>
+      </div>
+      <div style="display:flex; justify-content:flex-end; margin-bottom:14px;">
+        <button id="btnCopyShare" class="btn btn-indigo" type="button">공유 코드 복사</button>
+      </div>
+      <div class="field">
+        <label for="shareCodeIn">공유 코드로 불러오기</label>
+        <textarea id="shareCodeIn" class="textarea code-area" rows="3" placeholder="전달받은 공유 코드를 붙여넣으세요..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" type="button" data-close="shareModal">닫기</button>
+        <button id="btnLoadShare" class="btn btn-amber" type="button">코드 불러오기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달: 사용 가이드 -->
+  <div id="guideModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 class="modal-title">📖 공유 코드 & 사용 가이드</h3>
+        <button class="btn btn-rose-ghost" type="button" data-close="guideModal">✕</button>
+      </div>
+      <div class="modal-desc" style="color:#cbd5e1;">
+        <p style="margin-bottom:8px;"><strong>1. 공유 코드 내보내기:</strong> 상단 <code>🔗 공유 코드</code>를 눌러 코드를 복사한 뒤 길드원에게 전달하세요.</p>
+        <p style="margin-bottom:8px;"><strong>2. 공유 코드 불러오기:</strong> <code>공유 코드로 불러오기</code>에 붙여넣고 <code>코드 불러오기</code>를 누르면 현재 탭에 반영됩니다.</p>
+        <p style="margin-bottom:8px;"><strong>3. 소환권 균등 배분:</strong> 격전지 상층 탭에서 <code>⚖️ 소환권 균등 배분하기</code>를 누르면 참여자 수 기준 몫과 나머지가 추첨 기록에 바로 추가됩니다.</p>
+        <p><strong>4. 저장 위치:</strong> 데이터는 브라우저 <code>localStorage</code>에 자동 저장되며, 추첨 기록은 공유 코드에 포함되지 않습니다.</p>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-amber" type="button" data-close="guideModal">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달: 당첨 축하 -->
+  <div id="winnerModal" class="modal-backdrop">
+    <div class="modal-box winner-modal-box">
+      <div class="winner-trophy">🏆</div>
+      <div id="winnerRewardTag" class="winner-reward-tag">🎁 보스 전리품 상자</div>
+      <div id="winnerNameDisplay" class="winner-name">냥코센세</div>
+      <div class="winner-stats">
+        <div class="winner-stat-card"><span>당첨 확률 (지분율)</span><strong id="winnerShareDisplay">0.00%</strong></div>
+        <div class="winner-stat-card"><span>누적 딜량 / 지분</span><strong id="winnerDamageDisplay">0</strong></div>
+      </div>
+      <p id="winnerNote" style="font-size:12px; color:#94a3b8; margin-bottom:16px;"></p>
+      <div class="modal-actions" style="justify-content:center;">
+        <button class="btn btn-amber" type="button" data-close="winnerModal" style="min-width:140px; padding:10px 20px;">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const ACTIVE_TAB_KEY = 'cat_hero_active_tab_v1';
+      const STORAGE_KEYS = { boss: 'cat_hero_boss_roulette_v1', upper: 'cat_hero_upper_battlefield_v1' };
+      const TAB_META = {
+        boss: { label: '일반 격전지', title: '보상 & 추첨 설정' },
+        upper: { label: '격전지 상층', title: '격전지 상층 보상 & 추첨 설정' }
+      };
+      const SLICE_PALETTE = ['#f59e0b', '#6366f1', '#10b981', '#ec4899', '#0ea5e9', '#a855f7', '#14b8a6', '#f97316', '#84cc16', '#38bdf8', '#e11d48', '#eab308'];
+      const UPPER_FLOOR_BOSSES = { '1층': ['게', '꿀벌', '토끼', '쥐'], '2층': ['루이', '루니', '루나', '바나냥'] };
+      const UPPER_FLOOR_OPTIONS = Object.keys(UPPER_FLOOR_BOSSES);
+      const UPPER_GRADE_META = {
+        '전설': { color: '#f87171', className: 'grade-legend' },
+        '영웅': { color: '#c084fc', className: 'grade-hero' },
+        '희귀': { color: '#60a5fa', className: 'grade-rare' },
+        '고급': { color: '#4ade80', className: 'grade-uncommon' },
+        '일반': { color: '#f8fafc', className: 'grade-common' }
+      };
+      const MEMBER_OPTIONS = ['냥코센세', 'nothanxxx', '따노스', '김재준', '동동휘', '범갱', '오그', '크로로로로롱', '아기5리', 'AU', '고양이가게'];
+
+      function getUpperFloorConfig(floorName) {
+        if (floorName === '1층') {
+          return {
+            tickets: ['룬 소환권', '전설 동료 픽업', '신화 동료 픽업', '동료 소환권', '특수 룬 소환권'],
+            grades: ['전설', '영웅', '희귀', '고급', '일반'],
+            types: ['상자', '장비'],
+            equipSlots: ['반지', '목걸이'],
+            hasBoxQty: true
+          };
+        }
+        return {
+          tickets: ['룬 소환권', '전설 동료 픽업', '동료 소환권', '특수 룬 소환권'],
+          grades: ['전설', '영웅', '희귀', '고급', '일반'],
+          types: ['레시피', '장비'],
+          equipSlots: ['모자', '목도리', '장갑', '신발'],
+          hasBoxQty: false
+        };
+      }
+
+      const SAMPLE_DATA_BY_TAB = {
+        boss: {
+          floorName: '', bossName: '', rewardName: '보스 전리품 상자 (전설)', rewardQty: '1', removeWinner: false,
+          participants: [
+            { id: 's1', name: '냥코센세', damage: 4520000 },
+            { id: 's2', name: '따노스', damage: 3180000 },
+            { id: 's3', name: '김재준', damage: 2450000 },
+            { id: 's4', name: '동동휘', damage: 1580000 }
+          ]
+        },
+        upper: {
+          floorName: '2층', bossName: '루이', rewardName: '룬 소환권', rewardQty: '1', removeWinner: false,
+          participants: [
+            { id: 'u1', name: '냥코센세', damage: 3250000 },
+            { id: 'u2', name: '오그', damage: 2890000 },
+            { id: 'u3', name: 'AU', damage: 2140000 }
+          ]
+        }
+      };
+
+      function createDefaultTabState(tabId) {
+        const s = SAMPLE_DATA_BY_TAB[tabId];
+        return {
+          floorName: s.floorName || '', bossName: s.bossName || '', rewardName: s.rewardName, rewardQty: s.rewardQty,
+          rewardGrade: '전설', rewardType: tabId === 'upper' && s.floorName === '1층' ? '상자' : '레시피',
+          equipSlot: '모자', boxQty: '1', rewardList: [], activeRewardId: '',
+          distributor: MEMBER_OPTIONS[0], removeWinner: false, muted: false, groupHistory: true, participants: [], history: []
+        };
+      }
+
+      let activeTab = 'boss';
+      const tabStates = { boss: createDefaultTabState('boss'), upper: createDefaultTabState('upper') };
+      let state = tabStates[activeTab];
+      let currentAngle = 0, isSpinning = false, lastSliceIndex = -1, audioCtx = null, toastTimer = null;
+
+      const el = {
+        tabBtnBoss: document.getElementById('tabBtnBoss'), tabBtnUpper: document.getElementById('tabBtnUpper'),
+        settingsCardTitle: document.getElementById('settingsCardTitle'), bossRewardFields: document.getElementById('bossRewardFields'),
+        upperRewardFields: document.getElementById('upperRewardFields'), rewardName: document.getElementById('rewardName'),
+        upperFloorSelect: document.getElementById('upperFloorSelect'), upperBossSelect: document.getElementById('upperBossSelect'),
+        upperTicketSelect: document.getElementById('upperTicketSelect'), upperTicketQty: document.getElementById('upperTicketQty'),
+        btnAddUpperTicket: document.getElementById('btnAddUpperTicket'), upperSelectorGrid: document.getElementById('upperSelectorGrid'),
+        upperGradeSelect: document.getElementById('upperGradeSelect'), upperTypeSelect: document.getElementById('upperTypeSelect'),
+        upperEquipSlotField: document.getElementById('upperEquipSlotField'), upperEquipSlotSelect: document.getElementById('upperEquipSlotSelect'),
+        upperBoxQtyField: document.getElementById('upperBoxQtyField'), upperBoxQtySelect: document.getElementById('upperBoxQtySelect'),
+        btnAddUpperReward: document.getElementById('btnAddUpperReward'), upperRewardListCount: document.getElementById('upperRewardListCount'),
+        upperRewardListChips: document.getElementById('upperRewardListChips'), rewardBannerTop: document.getElementById('rewardBannerTop'),
+        rewardPreviewText: document.getElementById('rewardPreviewText'), removeWinner: document.getElementById('removeWinner'),
+        distributorSelect: document.getElementById('distributorSelect'), participantSelect: document.getElementById('participantSelect'),
+        participantList: document.getElementById('participantList'), statCount: document.getElementById('statCount'),
+        statTotalDamage: document.getElementById('statTotalDamage'), wheelCanvas: document.getElementById('wheelCanvas'),
+        wheelPointer: document.getElementById('wheelPointer'), btnSpin: document.getElementById('btnSpin'),
+        spinStatus: document.getElementById('spinStatus'), historyBody: document.getElementById('historyBody'),
+        btnMute: document.getElementById('btnMute'), toast: document.getElementById('toast')
+      };
+      const ctx = el.wheelCanvas.getContext('2d');
+
+      const uid = () => 'p_' + Math.random().toString(36).slice(2, 9);
+      const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const fmt = (n) => Math.round(n || 0).toLocaleString('ko-KR');
+
+      function parseDamage(raw) {
+        if (typeof raw === 'number') return Number.isFinite(raw) ? Math.max(0, raw) : 0;
+        const s = String(raw ?? '').trim().replace(/,/g, '').replace(/\s+/g, '');
+        if (!s) return 0;
+        const m = s.match(/([0-9.]+)(억|만|조|[kKmMbB])?$/);
+        if (m) {
+          const mult = { '조': 1e12, '억': 1e8, '만': 1e4, 'k': 1e3, 'm': 1e6, 'b': 1e9 }[(m[2] || '').toLowerCase()] || 1;
+          return Math.max(0, Math.round(parseFloat(m[1]) * mult)) || 0;
+        }
+        return Math.max(0, Math.round(parseFloat(s.replace(/[^0-9.]/g, '')))) || 0;
+      }
+
+      function showToast(msg, type = 'ok') {
+        el.toast.innerHTML = `<span style="width:8px;height:8px;border-radius:50%;background:${type === 'err' ? '#fb7185' : '#34d399'};"></span><span>${escapeHtml(msg)}</span>`;
+        el.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2400);
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast(successMsg); } catch { showToast('복사에 실패했습니다.', 'err'); }
+        finally { document.body.removeChild(ta); }
+      }
+
+      const encodeShareCode = (obj) => {
+        const bytes = new TextEncoder().encode(JSON.stringify(obj));
+        let bin = '';
+        bytes.forEach(b => (bin += String.fromCharCode(b)));
+        return btoa(bin);
+      };
+
+      const decodeShareCode = (code) => {
+        const bin = atob(code.trim());
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return JSON.parse(new TextDecoder().decode(bytes));
+      };
+
+      function ensureAudio() {
+        if (state.muted) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return audioCtx;
+      }
+
+      function playTickSound(speedRatio = 0.5) {
+        const ac = ensureAudio();
+        if (!ac) return;
+        try {
+          const now = ac.currentTime, osc = ac.createOscillator(), gain = ac.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520 + speedRatio * 340, now);
+          osc.frequency.exponentialRampToValueAtTime(180, now + 0.035);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          osc.connect(gain); gain.connect(ac.destination); osc.start(now); osc.stop(now + 0.042);
+        } catch {}
+      }
+
+      function playWinFanfare() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        try {
+          const base = ac.currentTime;
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = ac.createOscillator(), gain = ac.createGain(), start = base + i * 0.09;
+            osc.type = 'triangle';
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.linearRampToValueAtTime(0.11, start + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.42);
+            osc.connect(gain); gain.connect(ac.destination); osc.start(start); osc.stop(start + 0.45);
+          });
+        } catch {}
+      }
+
+      function saveState(tabId = activeTab) {
+        try {
+          localStorage.setItem(STORAGE_KEYS[tabId], JSON.stringify(tabStates[tabId]));
+          localStorage.setItem(ACTIVE_TAB_KEY, activeTab);
+        } catch {}
+      }
+
+      function loadTabState(tabId) {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS[tabId]);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.participants)) {
+            const fallback = SAMPLE_DATA_BY_TAB[tabId];
+            let floorName = '', bossName = '';
+            if (tabId === 'upper') {
+              floorName = UPPER_FLOOR_OPTIONS.includes(parsed.floorName) ? parsed.floorName : fallback.floorName;
+              const bosses = UPPER_FLOOR_BOSSES[floorName] || UPPER_FLOOR_BOSSES['2층'];
+              bossName = bosses.includes(parsed.bossName) ? parsed.bossName : bosses[0];
+            }
+            tabStates[tabId] = {
+              floorName, bossName,
+              rewardName: typeof parsed.rewardName === 'string' ? parsed.rewardName : fallback.rewardName,
+              rewardQty: parsed.rewardQty != null ? String(parsed.rewardQty) : fallback.rewardQty,
+              rewardGrade: UPPER_GRADE_META[parsed.rewardGrade] ? parsed.rewardGrade : '전설',
+              rewardType: ['레시피', '상자', '장비'].includes(parsed.rewardType) ? parsed.rewardType : '레시피',
+              equipSlot: ['모자', '목도리', '장갑', '신발', '반지', '목걸이'].includes(parsed.equipSlot) ? parsed.equipSlot : '모자',
+              boxQty: ['1', '2', '3'].includes(String(parsed.boxQty)) ? String(parsed.boxQty) : '1',
+              rewardList: Array.isArray(parsed.rewardList) ? parsed.rewardList : [],
+              activeRewardId: typeof parsed.activeRewardId === 'string' ? parsed.activeRewardId : '',
+              distributor: MEMBER_OPTIONS.includes(parsed.distributor) ? parsed.distributor : MEMBER_OPTIONS[0],
+              removeWinner: Boolean(parsed.removeWinner), muted: Boolean(parsed.muted), groupHistory: true,
+              participants: parsed.participants.map(p => ({ id: p.id || uid(), name: String(p.name ?? ''), damage: parseDamage(p.damage) })),
+              history: Array.isArray(parsed.history) ? parsed.history : []
+            };
+          }
+        } catch {}
+      }
+
+      function loadState() {
+        loadTabState('boss'); loadTabState('upper');
+        try {
+          const savedTab = localStorage.getItem(ACTIVE_TAB_KEY);
+          if (savedTab === 'boss' || savedTab === 'upper') activeTab = savedTab;
+        } catch {}
+        state = tabStates[activeTab];
+      }
+
+      function switchTab(tabId) {
+        if (isSpinning) return showToast('룰렛이 회전 중일 때는 탭을 전환할 수 없습니다.', 'err');
+        activeTab = tabId; state = tabStates[activeTab]; currentAngle = 0;
+        saveState(activeTab); renderAll();
+      }
+
+      function getFormattedReward(targetTab = activeTab, targetState = state) {
+        if (targetTab === 'upper') {
+          const prefix = [targetState.floorName, targetState.bossName].filter(Boolean).join(' ');
+          const activeItem = (targetState.rewardList || []).find(item => item.id === targetState.activeRewardId);
+          if (!activeItem) return '';
+          return `${prefix ? `[${prefix}] ` : ''}${activeItem.name} x ${activeItem.qty || '1'}`;
+        }
+        return String(targetState.rewardName || '').trim() || '보스 보상';
+      }
+
+      function getSlices() {
+        const valid = state.participants
+          .map((p, idx) => ({ id: p.id, name: (p.name || '이름없음').trim(), damage: parseDamage(p.damage), color: SLICE_PALETTE[idx % SLICE_PALETTE.length] }))
+          .filter(p => p.damage > 0);
+        const totalDamage = valid.reduce((sum, p) => sum + p.damage, 0);
+        if (totalDamage <= 0) return { slices: [], totalDamage: 0 };
+        let cursor = 0;
+        return {
+          totalDamage,
+          slices: valid.map(p => {
+            const share = p.damage / totalDamage, arc = share * Math.PI * 2;
+            const slice = { ...p, share, sharePct: share * 100, startAngle: cursor, endAngle: cursor + arc };
+            cursor += arc;
+            return slice;
+          })
+        };
+      }
+
+      function getSliceIndexAtPointer(rotationAngle, slices) {
+        if (!slices.length) return -1;
+        const TWO_PI = Math.PI * 2;
+        let rel = (-Math.PI / 2 - rotationAngle) % TWO_PI;
+        if (rel < 0) rel += TWO_PI;
+        for (let i = 0; i < slices.length; i++) if (rel >= slices[i].startAngle && rel < slices[i].endAngle) return i;
+        return slices.length - 1;
+      }
+
+      function resizeCanvas() {
+        const size = Math.max(240, Math.min(el.wheelCanvas.parentElement.clientWidth, 470));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        el.wheelCanvas.width = size * dpr; el.wheelCanvas.height = size * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawWheel(size);
+      }
+
+      function drawWheel(sizeOverride) {
+        const size = sizeOverride || el.wheelCanvas.getBoundingClientRect().width || 420;
+        const cx = size / 2, cy = size / 2, outerR = size / 2 - 12;
+        const { slices } = getSlices();
+        ctx.clearRect(0, 0, size, size);
+
+        ctx.beginPath(); ctx.arc(cx, cy, outerR + 8, 0, Math.PI * 2);
+        ctx.fillStyle = '#1e293b'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)'; ctx.stroke();
+
+        if (!slices.length) {
+          ctx.beginPath(); ctx.arc(cx, cy, outerR, 0, Math.PI * 2); ctx.fillStyle = '#0f172a'; ctx.fill();
+          ctx.fillStyle = '#64748b'; ctx.font = '600 14px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('딜량이 입력된 참여자를 추가해 주세요', cx, cy + 52);
+          return;
+        }
+
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(currentAngle);
+        slices.forEach(s => {
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, outerR, s.startAngle, s.endAngle); ctx.closePath();
+          ctx.fillStyle = s.color; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(7, 11, 20, 0.72)'; ctx.stroke();
+          const arcSpan = s.endAngle - s.startAngle;
+          if (arcSpan > 0.085) {
+            ctx.save(); ctx.rotate((s.startAngle + s.endAngle) / 2); ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+            const label = s.name.length > 8 ? s.name.slice(0, 7) + '…' : s.name;
+            const fontSize = Math.max(10, Math.min(15, outerR * 0.072, arcSpan * 28));
+            ctx.font = `800 ${fontSize}px Inter, sans-serif`; ctx.fillStyle = '#fff';
+            ctx.fillText(label, outerR - 16, arcSpan >= 0.22 ? -fontSize * 0.48 : 0);
+            if (arcSpan >= 0.22) {
+              ctx.font = `700 ${Math.max(9.5, fontSize - 2.5)}px Inter, sans-serif`;
+              ctx.fillText(`${s.sharePct.toFixed(1)}%`, outerR - 16, fontSize * 0.58);
+            }
+            ctx.restore();
+          }
+        });
+        ctx.restore();
+      }
+
+      function spinWheel() {
+        if (isSpinning) return;
+        const { slices } = getSlices();
+        if (!slices.length) return showToast('딜량이 0보다 큰 참여자를 1명 이상 추가해 주세요.', 'err');
+        if (activeTab === 'upper') {
+          const activeItem = (state.rewardList || []).find(item => item.id === state.activeRewardId);
+          if (!activeItem) return showToast('보상 목록에서 룰렛으로 돌릴 보상을 선택해 주세요.', 'err');
+        }
+        ensureAudio(); isSpinning = true; updateControlsDisabled();
+        const startAngle = currentAngle, targetAngle = startAngle + (6 + Math.floor(Math.random() * 4)) * Math.PI * 2 + Math.random() * Math.PI * 2;
+        const duration = 4500, startTime = performance.now();
+        lastSliceIndex = getSliceIndexAtPointer(startAngle, slices);
+
+        const frame = (now) => {
+          const progress = Math.min(1, (now - startTime) / duration);
+          currentAngle = startAngle + (targetAngle - startAngle) * (1 - Math.pow(1 - progress, 4));
+          drawWheel();
+          const idx = getSliceIndexAtPointer(currentAngle, slices);
+          if (idx !== lastSliceIndex) {
+            lastSliceIndex = idx; playTickSound(1 - progress);
+            el.wheelPointer.classList.add('tick'); setTimeout(() => el.wheelPointer.classList.remove('tick'), 65);
+          }
+          if (progress < 1) requestAnimationFrame(frame);
+          else {
+            currentAngle = targetAngle % (Math.PI * 2); drawWheel(); isSpinning = false;
+            handleWinner(slices[getSliceIndexAtPointer(currentAngle, slices)]);
+          }
+        };
+        requestAnimationFrame(frame);
+      }
+
+      function handleWinner(winner) {
+        if (!winner) return updateControlsDisabled();
+        playWinFanfare();
+        const formattedReward = getFormattedReward(activeTab, state);
+        const bossTag = activeTab === 'upper' ? [state.floorName, state.bossName].filter(Boolean).join(' ') : '';
+        const nowStr = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        state.history.unshift({
+          round: state.history.length + 1, name: winner.name, damage: winner.damage, sharePct: winner.sharePct,
+          reward: formattedReward, bossTag, distributor: state.distributor || MEMBER_OPTIONS[0], time: nowStr
+        });
+
+        let removedMsg = '';
+        if (state.removeWinner) {
+          state.participants = state.participants.filter(p => p.id !== winner.id);
+          removedMsg = '※ 옵션에 따라 당첨자를 룰렛에서 제외했습니다.';
+        }
+        if (activeTab === 'upper' && Array.isArray(state.rewardList) && state.activeRewardId) {
+          const prevIdx = state.rewardList.findIndex(item => item.id === state.activeRewardId);
+          state.rewardList = state.rewardList.filter(item => item.id !== state.activeRewardId);
+          if (state.rewardList.length) {
+            const next = state.rewardList[Math.min(Math.max(prevIdx, 0), state.rewardList.length - 1)];
+            state.activeRewardId = next.id; state.rewardName = next.name; state.rewardQty = next.qty || '1';
+          } else state.activeRewardId = '';
+        }
+
+        saveState(); renderAll();
+        document.getElementById('winnerRewardTag').textContent = `🎁 ${formattedReward || '보스 보상'}`;
+        document.getElementById('winnerNameDisplay').textContent = winner.name;
+        document.getElementById('winnerShareDisplay').textContent = `${winner.sharePct.toFixed(2)}%`;
+        document.getElementById('winnerDamageDisplay').textContent = fmt(winner.damage);
+        document.getElementById('winnerNote').textContent = removedMsg;
+        openModal('winnerModal');
+      }
+
+      function updateControlsDisabled() {
+        const { slices } = getSlices();
+        el.btnSpin.disabled = isSpinning || slices.length === 0;
+        el.btnSpin.textContent = isSpinning ? '회전 중...' : '룰렛 돌리기 (SPIN)';
+      }
+
+      function renderParticipants() {
+        const { totalDamage } = getSlices();
+        const activeCount = state.participants.filter(p => parseDamage(p.damage) > 0).length;
+        el.statCount.textContent = `${activeCount}명 / 총 ${state.participants.length}명`;
+        el.statTotalDamage.textContent = fmt(totalDamage);
+
+        if (!state.participants.length) {
+          el.participantList.innerHTML = `<div class="empty-state">아직 참여자가 없습니다.<br/><strong>+ 참여자 추가</strong> 또는 <strong>📋 일괄 붙여넣기</strong>로 등록해 주세요.</div>`;
+          return;
+        }
+        el.participantList.innerHTML = state.participants.map((p, idx) => {
+          const dmg = parseDamage(p.damage);
+          const pct = totalDamage > 0 && dmg > 0 ? (dmg / totalDamage) * 100 : 0;
+          return `<div class="participant-row" data-id="${escapeHtml(p.id)}">
+            <span class="color-swatch" style="background:${SLICE_PALETTE[idx % SLICE_PALETTE.length]};"></span>
+            <input class="row-input" type="text" data-field="name" value="${escapeHtml(p.name)}" />
+            <input class="row-input row-input-dmg" type="text" inputmode="numeric" data-field="damage" value="${fmt(dmg)}" />
+            <span class="row-share">${pct.toFixed(1)}%</span>
+            <button class="btn btn-rose-ghost" type="button" data-action="remove">✕</button>
+          </div>`;
+        }).join('');
+      }
+
+      function getHistoryTimeSlotKey(timeStr) {
+        const s = String(timeStr || '').trim();
+        const m = s.match(/^(오전|오후)\s*(\d{1,2}):(\d{2})/);
+        return m ? `${m[1]} ${m[2].padStart(2, '0')}시` : s;
+      }
+
+      function renderHistory() {
+        if (!state.history.length) {
+          el.historyBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:#64748b; font-size:12px;">아직 추첨 기록이 없습니다.</td></tr>`;
+          return;
+        }
+        const grouped = new Map();
+        state.history.forEach(h => {
+          const bossKey = h.bossTag || (String(h.reward || '').match(/^\[([^\]]+)\]/)?.[1] ?? '');
+          const slotKey = getHistoryTimeSlotKey(h.time);
+          const key = `${h.name}||${bossKey}||${slotKey}`;
+          if (!grouped.has(key)) grouped.set(key, { name: h.name, rewards: [], distributors: new Set(), sharePct: Number(h.sharePct) || 0, lastTime: h.time || '', slotKey, count: 0 });
+          const g = grouped.get(key);
+          g.count += 1;
+          if (h.reward) g.rewards.push(h.reward);
+          g.distributors.add(h.distributor || '-');
+        });
+        el.historyBody.innerHTML = Array.from(grouped.values()).map(g => `<tr>
+          <td><span class="round-badge">${g.count}건</span></td>
+          <td style="font-weight:700; color:#fff;">${escapeHtml(g.name)}</td>
+          <td style="color:#fcd34d; font-size:12px;">${g.rewards.map(r => `<div>• ${escapeHtml(r)}</div>`).join('') || '-'}</td>
+          <td style="color:#cbd5e1; font-size:12px;">${escapeHtml(Array.from(g.distributors).join(', '))}</td>
+          <td style="text-align:right; color:#a5b4fc; font-weight:700;">${g.sharePct.toFixed(1)}%</td>
+          <td style="text-align:right; color:#94a3b8; font-size:11px;">${escapeHtml(g.slotKey ? `${g.slotKey} (${g.lastTime})` : g.lastTime)}</td>
+        </tr>`).join('');
+      }
+
+      function renderUpperBossOptions(floorName, selectedBoss) {
+        const bosses = UPPER_FLOOR_BOSSES[floorName] || UPPER_FLOOR_BOSSES['2층'];
+        el.upperBossSelect.innerHTML = bosses.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+        el.upperBossSelect.value = bosses.includes(selectedBoss) ? selectedBoss : bosses[0];
+        return el.upperBossSelect.value;
+      }
+
+      function renderUpperFloorDynamicOptions(floorName) {
+        const cfg = getUpperFloorConfig(floorName);
+        el.upperTicketSelect.innerHTML = cfg.tickets.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+        if (!cfg.tickets.includes(state.rewardName)) state.rewardName = cfg.tickets[0];
+        el.upperTicketSelect.value = state.rewardName;
+
+        el.upperGradeSelect.innerHTML = cfg.grades.map(g => `<option value="${escapeHtml(g)}" style="color:${UPPER_GRADE_META[g].color};">${escapeHtml(g)}</option>`).join('');
+        if (!cfg.grades.includes(state.rewardGrade)) state.rewardGrade = cfg.grades[0];
+        el.upperGradeSelect.value = state.rewardGrade;
+        el.upperGradeSelect.style.color = UPPER_GRADE_META[state.rewardGrade]?.color || '#fff';
+
+        el.upperTypeSelect.innerHTML = cfg.types.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+        if (!cfg.types.includes(state.rewardType)) state.rewardType = cfg.types[0];
+        el.upperTypeSelect.value = state.rewardType;
+
+        el.upperEquipSlotSelect.innerHTML = cfg.equipSlots.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+        if (!cfg.equipSlots.includes(state.equipSlot)) state.equipSlot = cfg.equipSlots[0];
+        el.upperEquipSlotSelect.value = state.equipSlot;
+
+        const showSlot = state.rewardType === '장비';
+        const showBoxQty = cfg.hasBoxQty && state.rewardType === '상자';
+        el.upperEquipSlotField.classList.toggle('hidden', !showSlot);
+        el.upperBoxQtyField.classList.toggle('hidden', !showBoxQty);
+        el.upperSelectorGrid.classList.toggle('has-slot', showSlot || showBoxQty);
+        el.upperBoxQtySelect.value = state.boxQty || '1';
+      }
+
+      function renderUpperRewardList() {
+        const list = state.rewardList || [];
+        el.upperRewardListCount.textContent = `${list.length}개`;
+        if (!list.length) {
+          el.upperRewardListChips.innerHTML = '<span style="font-size:11px; color:#64748b;">레시피/상자/장비를 선택해 보상 목록에 추가하세요.</span>';
+          return;
+        }
+        el.upperRewardListChips.innerHTML = list.map(item => {
+          const meta = UPPER_GRADE_META[item.grade] || UPPER_GRADE_META['일반'];
+          const label = item.grade ? (item.type === '장비' && item.slot ? `${item.grade} ${item.slot}` : `${item.grade} ${item.type}`) : item.name;
+          return `<span class="reward-chip ${state.activeRewardId === item.id ? 'active' : ''}" data-reward-id="${escapeHtml(item.id)}" style="color:${item.grade ? meta.color : '#e2e8f0'};">
+            <span>${escapeHtml(label)} x${escapeHtml(item.qty || '1')}</span>
+            <span class="reward-chip-del" data-del-reward="${escapeHtml(item.id)}">✕</span>
+          </span>`;
+        }).join('');
+      }
+
+      function renderHeaderAndSettings() {
+        const isUpper = activeTab === 'upper';
+        el.tabBtnBoss.className = isUpper ? 'tab-btn' : 'tab-btn active';
+        el.tabBtnUpper.className = isUpper ? 'tab-btn active-upper' : 'tab-btn';
+        el.settingsCardTitle.textContent = TAB_META[activeTab].title;
+        el.bossRewardFields.classList.toggle('hidden', isUpper);
+        el.upperRewardFields.classList.toggle('hidden', !isUpper);
+
+        if (isUpper) {
+          state.floorName = UPPER_FLOOR_OPTIONS.includes(state.floorName) ? state.floorName : '2층';
+          el.upperFloorSelect.value = state.floorName;
+          state.bossName = renderUpperBossOptions(state.floorName, state.bossName);
+          renderUpperFloorDynamicOptions(state.floorName);
+          el.upperTicketQty.value = state.rewardQty;
+          renderUpperRewardList();
+        } else {
+          el.rewardName.value = state.rewardName;
+        }
+
+        const formatted = getFormattedReward(activeTab, state);
+        el.rewardBannerTop.classList.toggle('hidden', !formatted);
+        el.rewardPreviewText.textContent = formatted;
+        el.removeWinner.checked = state.removeWinner;
+        el.btnMute.textContent = state.muted ? '🔇 효과음 꺼짐' : '🔊 효과음 켜짐';
+
+        const opts = MEMBER_OPTIONS.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+        if (el.distributorSelect.innerHTML !== opts) el.distributorSelect.innerHTML = opts;
+        if (el.participantSelect.innerHTML !== opts) el.participantSelect.innerHTML = opts;
+        el.distributorSelect.value = state.distributor || MEMBER_OPTIONS[0];
+      }
+
+      function renderAll() {
+        renderHeaderAndSettings(); renderParticipants(); renderHistory(); drawWheel(); updateControlsDisabled();
+      }
+
+      const openModal = (id) => document.getElementById(id)?.classList.add('open');
+      const closeModal = (id) => document.getElementById(id)?.classList.remove('open');
+
+      function bindEvents() {
+        window.addEventListener('resize', resizeCanvas);
+        document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeModal(b.getAttribute('data-close'))));
+        document.querySelectorAll('.modal-backdrop').forEach(m => m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('open'); }));
+
+        el.tabBtnBoss.addEventListener('click', () => switchTab('boss'));
+        el.tabBtnUpper.addEventListener('click', () => switchTab('upper'));
+        document.getElementById('btnOpenGuide').addEventListener('click', () => openModal('guideModal'));
+
+        el.upperFloorSelect.addEventListener('change', (e) => {
+          state.floorName = e.target.value;
+          state.bossName = renderUpperBossOptions(state.floorName, '');
+          renderUpperFloorDynamicOptions(state.floorName);
+          saveState();
+        });
+        el.upperBossSelect.addEventListener('change', (e) => { state.bossName = e.target.value; saveState(); renderHeaderAndSettings(); });
+        el.upperTicketSelect.addEventListener('change', (e) => { state.rewardName = e.target.value; saveState(); });
+        el.upperTicketQty.addEventListener('input', (e) => { state.rewardQty = e.target.value; saveState(); });
+
+        el.btnAddUpperTicket.addEventListener('click', () => {
+          const totalQty = parseInt(String(el.upperTicketQty.value || '').trim(), 10);
+          if (!Number.isFinite(totalQty) || totalQty <= 0) return showToast('배분할 소환권 개수를 1 이상의 숫자로 입력해 주세요.', 'err');
+          const count = state.participants.filter(p => String(p.name || '').trim() || parseDamage(p.damage) > 0).length;
+          if (!count) return showToast('소환권을 배분할 참여자를 1명 이상 추가해 주세요.', 'err');
+          const each = Math.floor(totalQty / count), rem = totalQty % count;
+          const prefix = [state.floorName, state.bossName].filter(Boolean).join(' ');
+          const summary = `${prefix ? `[${prefix}] ` : ''}${el.upperTicketSelect.value} 총 ${totalQty}개 → 1인당 ${each}개${rem ? ` (나머지 ${rem}개)` : ''}`;
+          state.history.unshift({
+            round: state.history.length + 1, name: `전원 균등 배분 (${count}명)`, damage: 0, sharePct: 100 / count,
+            reward: summary, bossTag: prefix, distributor: state.distributor || MEMBER_OPTIONS[0],
+            time: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+          });
+          saveState(); renderHistory(); showToast(`${count}명에게 균등 배분했습니다.`);
+        });
+
+        el.upperGradeSelect.addEventListener('change', (e) => { state.rewardGrade = e.target.value; el.upperGradeSelect.style.color = UPPER_GRADE_META[state.rewardGrade]?.color || '#fff'; saveState(); });
+        el.upperTypeSelect.addEventListener('change', (e) => { state.rewardType = e.target.value; renderUpperFloorDynamicOptions(state.floorName); saveState(); });
+        el.upperEquipSlotSelect.addEventListener('change', (e) => { state.equipSlot = e.target.value; saveState(); });
+        el.upperBoxQtySelect.addEventListener('change', (e) => { state.boxQty = e.target.value; saveState(); });
+
+        el.btnAddUpperReward.addEventListener('click', () => {
+          const cfg = getUpperFloorConfig(state.floorName);
+          const grade = state.rewardGrade, type = state.rewardType;
+          const slot = type === '장비' ? state.equipSlot : '';
+          const qty = (type === '상자' && cfg.hasBoxQty) ? (state.boxQty || '1') : '1';
+          const label = type === '장비' ? `${grade} ${slot}` : `${grade} ${type}`;
+          const item = { id: uid(), grade, type, slot, qty, name: label };
+          state.rewardList.push(item); state.activeRewardId = item.id; state.rewardName = label; state.rewardQty = qty;
+          saveState(); renderHeaderAndSettings(); showToast(`[${label} x ${qty}] 보상 목록에 추가했습니다.`);
+        });
+
+        el.upperRewardListChips.addEventListener('click', (e) => {
+          const delBtn = e.target.closest('[data-del-reward]');
+          if (delBtn) {
+            const id = delBtn.getAttribute('data-del-reward');
+            state.rewardList = state.rewardList.filter(x => x.id !== id);
+            if (state.activeRewardId === id) state.activeRewardId = '';
+            saveState(); renderUpperRewardList(); return;
+          }
+          const chip = e.target.closest('[data-reward-id]');
+          if (!chip) return;
+          const found = state.rewardList.find(x => x.id === chip.getAttribute('data-reward-id'));
+          if (found) { state.activeRewardId = found.id; state.rewardName = found.name; state.rewardQty = found.qty || '1'; saveState(); renderHeaderAndSettings(); }
+        });
+
+        el.rewardName.addEventListener('input', (e) => { state.rewardName = e.target.value; saveState(); renderHeaderAndSettings(); });
+        el.removeWinner.addEventListener('change', (e) => { state.removeWinner = e.target.checked; saveState(); });
+        el.btnMute.addEventListener('click', () => { state.muted = !state.muted; saveState(); renderHeaderAndSettings(); });
+
+        document.getElementById('btnLoadSample').addEventListener('click', () => {
+          if (isSpinning) return;
+          const s = SAMPLE_DATA_BY_TAB[activeTab];
+          state.floorName = s.floorName; state.bossName = s.bossName; state.rewardName = s.rewardName; state.rewardQty = s.rewardQty;
+          state.participants = s.participants.map(p => ({ ...p, id: uid() }));
+          saveState(); renderAll(); showToast('샘플 데이터를 불러왔습니다.');
+        });
+
+        document.getElementById('btnAddRow').addEventListener('click', () => {
+          state.participants.push({ id: uid(), name: el.participantSelect.value, damage: 100000 });
+          saveState(); renderAll();
+        });
+        el.distributorSelect.addEventListener('change', (e) => { state.distributor = e.target.value; saveState(); });
+        document.getElementById('btnSortDamage').addEventListener('click', () => { state.participants.sort((a, b) => parseDamage(b.damage) - parseDamage(a.damage)); saveState(); renderAll(); });
+        document.getElementById('btnClearParticipants').addEventListener('click', () => { state.participants = []; saveState(); renderAll(); });
+
+        el.participantList.addEventListener('input', (e) => {
+          const row = e.target.closest('.participant-row');
+          const p = state.participants.find(x => x.id === row?.getAttribute('data-id'));
+          if (!p) return;
+          if (e.target.getAttribute('data-field') === 'name') p.name = e.target.value;
+          else p.damage = parseDamage(e.target.value);
+          saveState(); drawWheel(); updateControlsDisabled();
+        });
+
+        el.participantList.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-action="remove"]');
+          if (!btn || isSpinning) return;
+          state.participants = state.participants.filter(p => p.id !== btn.closest('.participant-row').getAttribute('data-id'));
+          saveState(); renderAll();
+        });
+
+        el.btnSpin.addEventListener('click', spinWheel);
+        document.getElementById('btnClearHistory').addEventListener('click', () => { state.history = []; saveState(); renderHistory(); });
+        document.getElementById('btnOpenBulk').addEventListener('click', () => openModal('bulkModal'));
+        document.getElementById('btnApplyBulk').addEventListener('click', () => {
+          const lines = document.getElementById('bulkTextarea').value.trim().split(/\r?\n/);
+          const parsed = lines.map(l => l.trim().match(/^(.+?)[\s,\t]+([0-9.,]+(?:억|만|조|[kKmMbB])?)$/)).filter(Boolean).map(m => ({ id: uid(), name: m[1].trim(), damage: parseDamage(m[2]) }));
+          if (!parsed.length) return showToast('인식된 참여자가 없습니다.', 'err');
+          state.participants = document.getElementById('bulkReplace').checked ? parsed : state.participants.concat(parsed);
+          document.getElementById('bulkTextarea').value = ''; saveState(); renderAll(); closeModal('bulkModal');
+        });
+
+        document.getElementById('btnOpenShare').addEventListener('click', () => {
+          document.getElementById('shareCodeOut').value = encodeShareCode({
+            tab: activeTab, floorName: state.floorName, bossName: state.bossName, rewardName: state.rewardName,
+            rewardQty: state.rewardQty, rewardList: state.rewardList, distributor: state.distributor,
+            participants: state.participants.map(p => ({ name: p.name, damage: parseDamage(p.damage) }))
+          });
+          document.getElementById('shareCodeIn').value = '';
+          openModal('shareModal');
+        });
+        document.getElementById('btnCopyShare').addEventListener('click', () => copyText(document.getElementById('shareCodeOut').value, '공유 코드가 복사되었습니다.'));
+        document.getElementById('btnLoadShare').addEventListener('click', () => {
+          try {
+            const data = decodeShareCode(document.getElementById('shareCodeIn').value);
+            if (!Array.isArray(data.participants)) throw new Error();
+            if (activeTab === 'upper') {
+              if (UPPER_FLOOR_OPTIONS.includes(data.floorName)) state.floorName = data.floorName;
+              const bosses = UPPER_FLOOR_BOSSES[state.floorName] || UPPER_FLOOR_BOSSES['2층'];
+              state.bossName = bosses.includes(data.bossName) ? data.bossName : bosses[0];
+              if (Array.isArray(data.rewardList)) state.rewardList = data.rewardList;
+            }
+            if (typeof data.rewardName === 'string') state.rewardName = data.rewardName;
+            if (MEMBER_OPTIONS.includes(data.distributor)) state.distributor = data.distributor;
+            state.participants = data.participants.map(p => ({ id: uid(), name: String(p.name ?? ''), damage: parseDamage(p.damage) }));
+            saveState(); renderAll(); closeModal('shareModal'); showToast('공유 코드에서 데이터를 불러왔습니다.');
+          } catch { showToast('유효하지 않은 공유 코드입니다.', 'err'); }
+        });
+      }
+
+      loadState(); renderAll(); resizeCanvas(); bindEvents();
+    })();
+  </script>
+</body>
+</html>
