@@ -260,9 +260,7 @@
 
       <div class="header-actions">
         <button id="btnMute" class="btn" type="button">🔊 효과음 켜짐</button>
-        <button id="btnOpenShare" class="btn btn-indigo" type="button">🔗 공유 코드</button>
         <button id="btnOpenGuide" class="btn" type="button">📖 사용 가이드</button>
-        <button id="btnLoadSample" class="btn" type="button">✨ 샘플 불러오기</button>
       </div>
     </div>
 
@@ -465,44 +463,18 @@
     </div>
   </div>
 
-  <!-- 모달: 공유 코드 -->
-  <div id="shareModal" class="modal-backdrop">
-    <div class="modal-box">
-      <div class="modal-head">
-        <h3 class="modal-title">🔗 공유 코드 (저장 / 불러오기)</h3>
-        <button class="btn btn-rose-ghost" type="button" data-close="shareModal">✕</button>
-      </div>
-      <p class="modal-desc">현재 탭의 참여자·지분·보상·분배자 설정을 Base64 코드로 복사하거나 붙여넣어 불러올 수 있습니다.</p>
-      <div class="field">
-        <label>현재 상태 공유 코드</label>
-        <textarea id="shareCodeOut" class="textarea code-area" rows="3" readonly></textarea>
-      </div>
-      <div style="display:flex; justify-content:flex-end; margin-bottom:14px;">
-        <button id="btnCopyShare" class="btn btn-indigo" type="button">공유 코드 복사</button>
-      </div>
-      <div class="field">
-        <label for="shareCodeIn">공유 코드로 불러오기</label>
-        <textarea id="shareCodeIn" class="textarea code-area" rows="3" placeholder="전달받은 공유 코드를 붙여넣으세요..."></textarea>
-      </div>
-      <div class="modal-actions">
-        <button class="btn" type="button" data-close="shareModal">닫기</button>
-        <button id="btnLoadShare" class="btn btn-amber" type="button">코드 불러오기</button>
-      </div>
-    </div>
-  </div>
-
   <!-- 모달: 사용 가이드 -->
   <div id="guideModal" class="modal-backdrop">
     <div class="modal-box">
       <div class="modal-head">
-        <h3 class="modal-title">📖 공유 코드 & 사용 가이드</h3>
+        <h3 class="modal-title">📖 사용 가이드</h3>
         <button class="btn btn-rose-ghost" type="button" data-close="guideModal">✕</button>
       </div>
-      <div class="modal-desc" style="color:#cbd5e1;">
-        <p style="margin-bottom:8px;"><strong>1. 공유 코드 내보내기:</strong> 상단 <code>🔗 공유 코드</code>를 눌러 코드를 복사한 뒤 길드원에게 전달하세요.</p>
-        <p style="margin-bottom:8px;"><strong>2. 공유 코드 불러오기:</strong> <code>공유 코드로 불러오기</code>에 붙여넣고 <code>코드 불러오기</code>를 누르면 현재 탭에 반영됩니다.</p>
-        <p style="margin-bottom:8px;"><strong>3. 소환권 균등 배분:</strong> 격전지 상층 탭에서 <code>⚖️ 소환권 균등 배분하기</code>를 누르면 참여자 수 기준 몫과 나머지가 추첨 기록에 바로 추가됩니다.</p>
-        <p><strong>4. 저장 위치:</strong> 데이터는 브라우저 <code>localStorage</code>에 자동 저장되며, 추첨 기록은 공유 코드에 포함되지 않습니다.</p>
+    <div class="modal-desc" style="color:#cbd5e1;">
+        <p style="margin-bottom:8px;"><strong>1. 참여자 및 딜량:</strong> 분배자와 참여자를 추가한 뒤 딜량(또는 지분)을 입력합니다.</p>
+        <p style="margin-bottom:8px;"><strong>2. 추첨 및 균등 배분:</strong> 룰렛 추첨 또는 전원 균등 배분을 실행하면 날짜(<code>YYYY-MM-DD</code>)와 시간이 함께 기록됩니다.</p>
+        <p style="margin-bottom:8px;"><strong>3. 기록 삭제:</strong> 전체 비우기 대신 항목을 체크해 선택 삭제하며, 삭제 시 암호(<code>1234</code>) 확인이 필요합니다.</p>
+        <p><strong>4. 저장 위치:</strong> 데이터는 브라우저 <code>localStorage</code>에 자동 저장됩니다.</p>
       </div>
       <div class="modal-actions">
         <button class="btn btn-amber" type="button" data-close="guideModal">확인</button>
